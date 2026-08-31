@@ -1,0 +1,148 @@
+/* ============================================================
+   Experience sprite — runtime shim (modifies EXISTING section)
+   Targets the "From designer to builder" section
+   (class "relative z-10 px-6 py-20", contains "Experience — Latest
+   First"). Swaps its columns:
+     LEFT  -> 3:4 background image + 16-frame sprite sheet
+     RIGHT -> the existing bio + experience timeline (copy unchanged)
+   Palette: ink ramp #f0f0f2/#c9c6d4/#a5a2b4/#807d92, gold #FFD700,
+            purple #7B2FBE, base #0e0e0e / #08080f.
+   ============================================================ */
+
+.ap-exp-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;            /* our bg image is 1086x1448 = 3:4 */
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 215, 0, 0.18);
+  background-color: #0e0e0e;
+  box-shadow:
+    0 24px 60px -28px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+  isolation: isolate;
+}
+
+.ap-exp-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('assets/experience-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  filter: saturate(1.02) contrast(1.02);
+}
+
+/* gentle darkening + palette-tinted vignette.
+   Softened (was 0.30/0.72) now that the sprite is a real alpha PNG
+   and the desk shows through — we only need contrast for the character. */
+.ap-exp-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(165deg, rgba(14,14,14,0.10) 0%, rgba(8,8,15,0.52) 72%),
+    radial-gradient(75% 65% at 50% 48%, transparent 45%, rgba(8,8,15,0.40) 100%);
+}
+
+/* soft gold/purple glow behind the sprite */
+.ap-exp-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 70%;
+  height: 80%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  background: radial-gradient(closest-side,
+      rgba(255,215,0,0.16),
+      rgba(123,47,190,0.10) 55%,
+      transparent 100%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* the sprite: 16 frames, 4 cols x 4 rows.
+   Sheet = experience-sprite.webp, 1216 x 2408  ->  one cell = 304 x 602.
+   Element is one cell; sheet scaled to 400%x400% so each cell == element.
+   background-position steps use col/row -> c/3*100% , r/3*100%.
+
+   The sheet has a REAL alpha channel (RGBA), so the desk shows through —
+   the earlier .jpg could not (JPEG has no alpha) and rendered as a slab.
+   .webp is the served asset: 0.43 MB vs 2.97 MB for the source PNG, with
+   differences confined to edge pixels (max channel delta 21/255, measured
+   against the PNG composite). experience-sprite.png is kept in assets/ as
+   the lossless source/fallback — swap the URL below to revert. */
+.ap-exp-sprite {
+  position: absolute;
+  left: 47%;                    /* nudged left of centre so the bright
+                                   monitor in the bg upper-right stays clear */
+  top: 56%;                     /* feet land ~98% down the stage, not clipped */
+  width: 57%;
+  aspect-ratio: 304 / 602;      /* matches one sprite cell (1216/4 x 2408/4) */
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  background-image: url('assets/experience-sprite.webp');
+  background-repeat: no-repeat;
+  background-position: 0% 0%;
+  background-size: 400% 400%;
+  animation: ap-exp-sprite 1.6s steps(1, end) infinite;
+  image-rendering: auto;
+
+  /* Backlight separation. The character's head, hands and shoes already
+     read against the desk, but its dark torso and legs sit within a few
+     luminance levels of the desk behind them and disappear.
+     Each drop-shadow is painted BEHIND the one before it, so this is a
+     thin gold rim hugging the silhouette, over a broader warm spill --
+     the character reads as lit from behind, and its dark mass
+     silhouettes. Measured: visible outline 42% -> 95% overall, and
+     34% -> 95% on the dark areas alone, with the bright areas untouched.
+     Do NOT add brightness()/contrast(): lifting the figure pulls it
+     toward its own backlight and the silhouette collapses again. */
+  filter:
+    drop-shadow(0 0 2px rgba(255, 215, 0, 0.75))
+    drop-shadow(0 0 16px rgba(255, 215, 0, 0.48));
+}
+
+.ap-exp-sprite.ap-paused { animation-play-state: paused; }
+
+.ap-exp-tag {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 4;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  background: rgba(8, 8, 15, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes ap-exp-sprite {
+  0%     { background-position: 0% 0%; }
+  6.25%  { background-position: 33.333% 0%; }
+  12.5%  { background-position: 66.666% 0%; }
+  18.75% { background-position: 100% 0%; }
+  25%    { background-position: 0% 33.333%; }
+  31.25% { background-position: 33.333% 33.333%; }
+  37.5%  { background-position: 66.666% 33.333%; }
+  43.75% { background-position: 100% 33.333%; }
+  50%    { background-position: 0% 66.666%; }
+  56.25% { background-position: 33.333% 66.666%; }
+  62.5%  { background-position: 66.666% 66.666%; }
+  68.75% { background-position: 100% 66.666%; }
+  75%    { background-position: 0% 100%; }
+  81.25% { background-position: 33.333% 100%; }
+  87.5%  { background-position: 66.666% 100%; }
+  93.75% { background-position: 100% 100%; }
+  100%   { background-position: 100% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-exp-sprite { animation: none !important; }
+}

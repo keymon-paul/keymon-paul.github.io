@@ -1,0 +1,204 @@
+/* ============================================================
+   Let's Talk — runtime shim (rebuilds the EXISTING #contact
+   section, it does not add a new one).
+
+   Treatment reverse-engineered from the Mauricio Juba reference
+   (https://mauriciojuba.com), adapted to Aditya's palette:
+
+     * a full-bleed scrolling marquee where LET'S is outlined and
+       TALK is solid gold — the reference's signature move
+     * contact ROWS instead of pill buttons: small mono label on
+       top, the handle set large, a gold arrow that slides on hover,
+       separated by dashed rules
+     * PORTFOLIO is gone (we are already on the portfolio)
+
+   Copy is not authored here. The shim reads the live strings out of
+   the existing DOM (eyebrow number, status line, email) so it stays
+   correct if that copy is edited later. Only the LinkedIn URL is a
+   constant — it lives inside the compiled bundle as a window.open()
+   call and cannot be read back at runtime.
+
+   Palette: ink ramp #f0f0f2/#c9c6d4/#a5a2b4/#807d92, gold #FFD700.
+   ============================================================ */
+
+/* ---------- 1. Frame ---------- */
+
+.ap-letstalk { position: relative; }
+
+.ap-lt-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+}
+.ap-lt-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #FFD700;
+}
+.ap-lt-status {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(240, 240, 242, 0.30);
+}
+
+/* ---------- 2. Marquee ----------
+   Full-bleed: pull out of the 1120px column to the viewport edges.
+   body is overflow-x:hidden, so the 100vw + scrollbar sliver is
+   clipped rather than causing a horizontal scrollbar.
+   The mask fades both ends so the loop has no hard cut. */
+
+.ap-lt-marquee {
+  margin-left: calc(50% - 50vw);
+  width: 100vw;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%,
+                       #000 93%, transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0%, #000 7%,
+                       #000 93%, transparent 100%);
+}
+
+.ap-lt-track {
+  display: flex;
+  width: max-content;
+  animation: ap-lt-scroll 30s linear infinite;
+}
+/* the track holds two identical groups; -50% lands exactly one
+   group over, so the seam is invisible */
+.ap-lt-group { display: flex; align-items: baseline; }
+
+.ap-lt-word {
+  display: flex;
+  align-items: baseline;
+  /* NOTE: straight apostrophe on purpose. Rubik Variable is subset to
+     U+0000-00FF, so a curly ’ would fall back to another family
+     mid-word and break the stroke. */
+  font-family: 'Rubik Variable', Inter, system-ui, sans-serif;
+  font-weight: 900;
+  font-size: clamp(3.25rem, 11vw, 8.5rem);
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.ap-lt-outline {
+  color: transparent;
+  -webkit-text-stroke: 2px #FFD700;
+  margin-right: 0.18em;
+}
+.ap-lt-solid { color: #FFD700; }
+
+@keyframes ap-lt-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+
+/* ---------- 3. Contact rows ---------- */
+
+.ap-lt-rows {
+  margin-top: clamp(2rem, 4vw, 3.25rem);
+  text-align: left;
+}
+.ap-lt-row {
+  display: block;
+  text-decoration: none;
+  padding: clamp(1.35rem, 3vw, 2.4rem) 0;
+  border-top: 1px dashed rgba(240, 240, 242, 0.14);
+  transition: border-color 0.35s ease;
+}
+.ap-lt-row:last-child { border-bottom: 1px dashed rgba(240, 240, 242, 0.14); }
+.ap-lt-row:hover { border-top-color: rgba(255, 215, 0, 0.35); }
+.ap-lt-row:last-child:hover { border-bottom-color: rgba(255, 215, 0, 0.35); }
+
+.ap-lt-label {
+  display: block;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(240, 240, 242, 0.45);
+  transition: color 0.35s ease;
+}
+.ap-lt-row:hover .ap-lt-label { color: rgba(255, 215, 0, 0.75); }
+
+.ap-lt-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+.ap-lt-handle {
+  font-family: 'Rubik Variable', Inter, system-ui, sans-serif;
+  font-weight: 800;
+  /* Upper bound is generous (the reference sets these as display type)
+     but the lower bound is deliberately modest: the LinkedIn handle is
+     37 characters, and at phone widths a larger floor would wrap the
+     URL mid-string. overflow-wrap keeps it from forcing the page wide. */
+  font-size: clamp(1.05rem, 3.2vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #c9c6d4;
+  overflow-wrap: anywhere;
+  transition: color 0.35s ease;
+}
+.ap-lt-row:hover .ap-lt-handle { color: #FFD700; }
+
+.ap-lt-arrow {
+  flex: none;
+  font-weight: 900;
+  font-size: clamp(1.1rem, 2.6vw, 2rem);
+  color: #FFD700;
+  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.ap-lt-row:hover .ap-lt-arrow { transform: translate(4px, -4px); }
+
+/* ---------- 4. Self-contained reveal ----------
+   Deliberately NOT using motion-shim's [data-mv]: that shim has
+   already run by the time this section is rebuilt, so anything it
+   would tag can never be revealed and would sit at opacity 0
+   forever. Own it here instead. */
+
+.ap-lt-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 0.72s cubic-bezier(0.22, 0.61, 0.36, 1),
+              transform 0.72s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.ap-lt-reveal.ap-lt-in { opacity: 1; transform: none; }
+
+/* ---------- 5. Phone widths ----------
+   The LinkedIn handle is 37 characters. At the general-purpose floor it
+   wraps to two lines below ~430px, which reads as a broken URL. Ease the
+   size and the gap down just enough to keep it on one line. */
+
+@media (max-width: 520px) {
+  .ap-lt-handle { font-size: clamp(0.9rem, 3.6vw, 1.3rem); }
+  .ap-lt-value  { gap: 0.6rem; }
+}
+
+/* ---------- 6. Guards ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-lt-track { animation: none !important; }
+  .ap-lt-reveal { opacity: 1 !important; transform: none !important;
+                  transition: none !important; }
+  .ap-lt-row:hover .ap-lt-arrow { transform: none !important; }
+}
+
+/* Screen-reader heading: the marquee is decorative, so the section
+   keeps a real heading for structure. */
+.ap-lt-sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

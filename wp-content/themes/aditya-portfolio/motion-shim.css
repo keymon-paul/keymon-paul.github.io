@@ -1,0 +1,105 @@
+/* ============================================================
+   motion-shim.css — v1.0
+
+   Scroll reveals, stagger, text scramble, counters and hover
+   polish for everything BELOW the hero.
+
+   Three rules this file obeys, do not break them:
+
+     1. HERO IS FROZEN. Nothing here may target #top or anything
+        inside it. Every selector is scoped to a named section.
+     2. JS OWNS THE HIDDEN STATE. The hidden state is applied by
+        motion-shim.js writing data-mv, never by this file. If JS
+        fails to run, nothing is ever hidden.
+     3. CONTENT IS SACRED. Scramble and counters only ever change
+        characters transiently; both restore the exact original
+        string when they finish.
+
+   Load order: after typography-fix.css and hero-rework.css.
+   ============================================================ */
+
+/* ---------- 1. Reveal ---------- */
+
+/* These must NOT be !important.
+   Cascade order (high to low): transitions > !important author >
+   animations > normal author > normal inline.
+   So an author !important rule OVERRIDES the reveal animation — the
+   element sits pinned at its start value, the animation plays out
+   invisibly, and it snaps to visible the instant settle() strips the
+   attribute. That is the "pops in, no motion" bug.
+   Kept at normal weight so the WAAPI reveal animation wins
+   (animations beat normal author AND normal inline). */
+[data-mv] { opacity: 0; }
+
+[data-mv="up"]    { transform: translate3d(0, 20px, 0); }
+[data-mv="left"]  { transform: translate3d(-18px, 0, 0); }
+[data-mv="right"] { transform: translate3d(18px, 0, 0); }
+[data-mv="scale"] { transform: scale(.965); }
+[data-mv="fade"]  { transform: none; }
+
+/* Persistent pin, applied once an element has settled. This one IS
+   !important, deliberately: it has to outlive Framer, which keeps
+   re-writing inline `opacity: 0` onto the career cards long after the
+   reveal finishes. Opacity only — transform stays free for hover. */
+.mv-shown { opacity: 1 !important; }
+
+/* will-change only while hidden — dropped the moment the reveal
+   lands, so we are not leaving dozens of promoted layers behind
+   (they would fight backdrop-blur on the career cards). */
+[data-mv] { will-change: opacity, transform; }
+
+/* NOTE: the reveal itself is a Web Animations API animation, not a
+   CSS transition. Deliberate: CSS transitions sit at the very top of
+   the cascade, above author !important, so a transition that never
+   completes (no frames — background tab, some headless runs) pins the
+   element at its start value and NOTHING can override it, not even
+   an inline !important. A WAAPI animation can be finish()ed and
+   cancel()ed, so the end state is always reachable. */
+
+/* ---------- 2. Hover lift ----------
+   Added by JS only AFTER the reveal settles, so these transition
+   declarations can never override the reveal's own transition. */
+
+.mv-lift {
+  transition:
+    transform .42s cubic-bezier(.22,.61,.36,1),
+    border-color .3s ease,
+    background-color .3s ease,
+    box-shadow .42s cubic-bezier(.22,.61,.36,1);
+}
+.mv-lift:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 34px -18px rgba(0, 0, 0, .85);
+}
+
+/* ---------- 3. Magnetic elements ---------- */
+
+.mv-magnet {
+  transition: transform .22s cubic-bezier(.22,.61,.36,1);
+  will-change: transform;
+}
+
+/* ---------- 4. Scramble ----------
+   Tabular figures keep digits from reflowing mid-scramble. JS also
+   pins min-width for the proportional-font targets. */
+
+[data-mv-text] { font-variant-numeric: tabular-nums; }
+
+/* ---------- 5. Guards ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mv] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .mv-lift:hover { transform: none !important; }
+  .mv-magnet { transition: none !important; }
+}
+
+@media print {
+  [data-mv] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,133 @@
+/* ==========================================================================
+   ADITYA PAUL — SITE TYPOGRAPHY FIX  (v2)
+   --------------------------------------------------------------------------
+   Loaded AFTER the Vite bundle CSS but BEFORE hero-rework.css.
+
+   SCOPE: everything except the hero. Every size/colour rule carries
+   :not(#top *) so the signed-off hero cannot move. The base rhythm rule is
+   set on the top-level sections rather than <body> for the same reason —
+   <body> cascades into #top, a section wrapper does not.
+
+   Measured off the live DOM at 1440x900 (55 distinct type styles).
+
+   1. CONTRAST. Nine styles failed WCAG AA. The worst, white/20 on #0e0e0e,
+      computed to 1.75:1 — invisible at any size. Now one style sits below
+      AA, and it is a colour swatch (see note at the bottom).
+
+   2. SIZE. The old scale was 9 / 10 / 11 / 12 / 13 / 20 / 22 — five steps
+      crammed into 4px, so nothing read as more important than anything else.
+      Collapsed to five clear steps: 12 / 14 / 16 / 22 / 26.
+   ========================================================================== */
+
+:root {
+  --ink-1: #f0f0f2;   /* 17.54:1  headings, emphasis          */
+  --ink-2: #c9c6d4;   /* 11.53:1  body copy                   */
+  --ink-3: #a5a2b4;   /*  7.77:1  secondary text, meta        */
+  --ink-4: #807d92;   /*  4.85:1  tertiary, HUD — AA floor    */
+}
+
+
+/* ---- 1. Colour: kill the invisible text ---------------------------------
+   Four translucent whites collapse into three clear steps. /30 and /40 were
+   both failing; they now share one readable secondary tone.                */
+[class*="text-white/60"]:not(#top *) { color: var(--ink-2) !important; }
+[class*="text-white/40"]:not(#top *) { color: var(--ink-3) !important; }
+[class*="text-white/30"]:not(#top *) { color: var(--ink-3) !important; }
+[class*="text-white/20"]:not(#top *) { color: var(--ink-4) !important; }
+
+/* Fixed hex tones that also failed or sat on the edge. */
+[class*="text-[#8888a0]"]:not(#top *),
+[class*="text-[#8888A0]"]:not(#top *) { color: var(--ink-2) !important; }
+
+[class*="text-[#666680]"]:not(#top *) { color: var(--ink-4) !important; }
+
+/* The footer is styled by the legacy style.css, not Tailwind. Left is the
+   name line, right is the credit line — keep the one-step hierarchy, but
+   lift both off the 11px floor they were sitting on.                       */
+.footer-left  { font-size: 14px !important; color: var(--ink-3) !important; }
+.footer-right { font-size: 13px !important; color: var(--ink-4) !important; }
+
+
+/* ---- 2. Size: five steps instead of seven --------------------------------
+   Line-heights are pinned to ratios so blocks grow as little as possible
+   while the glyphs get bigger.                                             */
+
+/* 12px — micro tier. Was 9px (card meta, "Click to expand", section
+   indices) and 10px (skill pills, career meta, stat labels, HUD). Both were
+   below any usable reading size; they now share one step.                  */
+[class*="text-[9px]"]:not(#top *),
+[class*="text-[10px]"]:not(#top *) {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+
+/* text-xs (12px/1rem) carries the nav brand lockup and the accordion
+   chevrons. Size is left alone; the 1.33 leading was clipping descenders.  */
+[class*="text-xs"]:not(#top *) {
+  line-height: 1.45 !important;
+}
+
+/* 14px — secondary tier. Was 11px: nav links, company names, tool lists.   */
+[class*="text-[11px]"]:not(#top *) {
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+
+/* 16px — body tier. Was 13px: card descriptions, the about paragraph,
+   job titles. 16px is the standard reading size for a reason.              */
+[class*="text-[13px]"]:not(#top *) {
+  font-size: 16px !important;
+  line-height: 1.6 !important;
+}
+
+/* 22px — card titles. Was 20px. */
+[class*="text-[20px]"]:not(#top *) {
+  font-size: 22px !important;
+  line-height: 1.25 !important;
+}
+
+/* 26px — stat numbers in the band below the hero. Was 22px. */
+[class*="text-[22px]"]:not(#top *) {
+  font-size: 26px !important;
+  line-height: 1.1 !important;
+}
+
+
+/* ---- 3. Base rhythm ------------------------------------------------------
+   The bundle never sets a base size, so unstyled text falls back to the
+   browser default. That default (16px) is already above the old 15px floor,
+   so font-size is deliberately NOT pinned here — pinning it lower would
+   shrink text, and setting it on <body> would cascade into the hero.
+
+   Leading is pinned on the top-level sections instead of <body> for the
+   same reason: #top must not inherit anything from this file.              */
+#root > div > *:not(#top) {
+  line-height: 1.6;
+}
+
+body {
+  -webkit-text-size-adjust: 100%;
+}
+
+
+/* ---- 4. Mobile ----------------------------------------------------------
+   The steps above are absolute, not relative, so they hold on a phone. The
+   one thing that needs clamping is the stat number, which can crowd its
+   label at 26px in a narrow column.                                        */
+@media (max-width: 767px) {
+  [class*="text-[22px]"]:not(#top *) {
+    font-size: 22px !important;
+  }
+  .footer-left  { font-size: 13px !important; }
+  .footer-right { font-size: 12px !important; }
+}
+
+
+/* ---- KNOWN EXCEPTION ----------------------------------------------------
+   One style still measures below AA: the HUD's "#7B2FBE" colour swatch in
+   the top bar, at 2.84:1. This is deliberate and is NOT being changed — the
+   word is a colour chip, so recolouring it would make the legend read a
+   colour it isn't. It is 12px chrome in a fixed 32px bar, not body copy.
+   The hero also keeps one 9px hover tooltip ("HOVER / TAP FOR GOOFY") at
+   3.81:1; it is opacity-0 until hover and lives inside the signed-off hero.
+   ========================================================================== */

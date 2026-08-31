@@ -1,0 +1,126 @@
+/* ============================================================
+   Aditya Paul — Sections typography shim
+   About / Experience / Toolkit  +  hide "VIEW CASE" label
+   Runtime-only; prints LAST so it wins over the compiled bundle.
+   ============================================================ */
+
+/* ---- VIEW CASE label: hide (keep card click-to-expand) ---- */
+.ap-vc-hidden { display: none !important; }
+
+/* ---- About: scrolling marquee band ---- */
+.ap-about-band{
+  position: relative;
+  margin-left: calc(50% - 50vw);
+  width: 100vw;
+  overflow: hidden;
+  margin-bottom: 2.25rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.ap-about-track{
+  display: inline-flex;
+  white-space: nowrap;
+  will-change: transform;
+  animation: ap-about-scroll 30s linear infinite;
+}
+.ap-about-word{
+  font-family: 'Rubik Variable', 'Inter', sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  font-size: clamp(1.5rem, 4.6vw, 3rem);
+  line-height: 1.1;
+  padding: 0 1.4rem;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 215, 0, 0.55);
+}
+.ap-about-word--solid{ color: #FFD700; -webkit-text-stroke: 0; }
+@keyframes ap-about-scroll{
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ---- About: promoted title + lede ---- */
+/* scoped under #about so it outranks the typography-fix scale rule
+   ([class*="text-[9px]"]:not(#top *)) that would otherwise pin it to 12px */
+#about .ap-about-title{
+  font-family: 'Rubik Variable', 'Inter', sans-serif !important;
+  font-size: clamp(1.9rem, 4.6vw, 3.1rem) !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.04 !important;
+  text-transform: none !important;
+  color: #f0f0f2 !important;
+  margin-bottom: 1.1rem !important;
+}
+.ap-about-lede{
+  font-size: 15px !important;
+  line-height: 1.85 !important;
+  color: rgba(240, 240, 242, 0.62) !important;
+}
+.ap-about-lede + .font-mono{
+  font-size: 12px !important;
+  color: #FFD700 !important;
+  opacity: 0.92;
+}
+
+/* ---- Experience: logo slot + index per row ---- */
+.ap-exp-row{ align-items: flex-start; }
+.ap-exp-logo{
+  flex: 0 0 42px;
+  width: 42px; height: 42px;
+  border-radius: 11px;
+  border: 1px solid rgba(240, 240, 242, 0.14);
+  background: rgba(255, 215, 0, 0.07);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Rubik Variable', 'Inter', sans-serif;
+  font-weight: 900; font-size: 1.05rem;
+  color: #FFD700;
+  margin-top: 2px;
+}
+.ap-exp-index{
+  flex: 0 0 auto;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(240, 240, 242, 0.28);
+  width: 22px;
+  padding-top: 4px;
+}
+.ap-exp-row .text-xs.font-bold{
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #f0f0f2 !important;
+}
+.ap-exp-row .text-\[11px\]{
+  color: rgba(240, 240, 242, 0.5) !important;
+}
+
+/* ---- Toolkit: anti-gravity pills ---- */
+.ap-pill{
+  transition: transform .4s cubic-bezier(.2,.8,.2,1),
+              box-shadow .4s ease,
+              background-color .4s ease,
+              color .4s ease,
+              border-color .4s ease;
+  will-change: transform;
+  animation: ap-pill-float 6s ease-in-out infinite;
+}
+.ap-pill:hover{
+  animation: none;
+  transform: translateY(-9px) scale(1.05);
+  background-color: rgba(255, 215, 0, 0.12) !important;
+  border-color: rgba(255, 215, 0, 0.6) !important;
+  color: #f0f0f2 !important;
+  box-shadow: 0 16px 34px -12px rgba(255, 215, 0, 0.5);
+}
+@keyframes ap-pill-float{
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ap-about-track{ animation: none; }
+  .ap-pill{ animation: none; }
+  .ap-pill:hover{ transform: none; box-shadow: none; }
+}

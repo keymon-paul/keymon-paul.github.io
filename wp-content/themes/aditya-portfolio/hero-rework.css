@@ -1,0 +1,346 @@
+/* ==========================================================================
+   ADITYA PAUL — HERO REWORK v2  ·  stylesheet
+   --------------------------------------------------------------------------
+   Companion to hero-rework.js. Loaded AFTER the Vite bundle CSS.
+
+   The hero overlay is reverse-engineered from the Mauricio Juba reference
+   portfolio. Every number below was measured off that site's rendered DOM
+   and its compiled stylesheet, not estimated.
+
+   Reference measurements (viewport 1416px wide, column 1336px):
+     role line   300 weight  24px   +0.06em   #c3fffc
+     sub-label   500 weight  10px   +0.18em   #ece9e4/80
+     name L1     wght 320  153.8px  -0.01em   leading .86   run 695.7px
+     name L2     wght 900  222.4px  -0.02em   leading .84   run 700.2px
+     tags        500 weight  10px   +0.18em   6px accent square
+
+   The two name lines are DIFFERENT sizes but render at the SAME width
+   (695.7 vs 700.2 = 0.6% apart). The reference bakes that into the clamp
+   pair rather than measuring in JS, because MAURICIO is 8 characters and
+   JUBA. is 5.
+
+   Aditya's letters are 6 over 4, so the ratio had to be re-derived:
+     ADITYA in Rubik measures 519.7px at 153.85px  -> 3.37797 px per px
+     PAUL   in Rubik measures 612.0px at 222.37px  -> 2.75207 px per px
+     k1 = 4.52245 / 3.37797 = 1.33873   (scale to the reference footprint)
+     k2 = 3.37797 / 2.75207 = 1.22735   (make PAUL match ADITYA)
+   Reference clamp x k1 gives ADITYA; that result x k2 gives PAUL. The ratio
+   is constant at every viewport width, so both lines stay flush.
+   ========================================================================== */
+
+/* ---- 1. Rubik Variable --------------------------------------------------
+   Self-hosted, 35KB, single file covering the 300-900 weight axis.
+   This is the reference's actual typeface. It replaces Space Grotesk on the
+   name only — the rest of the site keeps Inter / mono so the blast radius
+   stays small.                                                             */
+@font-face {
+  font-family: 'Rubik Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('fonts/rubik-variable.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+
+/* ---- 2. Pre-init guard ---------------------------------------------------
+   Set on <html> by an inline snippet in header.php, before first paint.
+   A 4s failsafe in the JS clears it if the script never runs, so the hero
+   can never get stuck invisible.                                           */
+html[data-hero="pending"] #top { opacity: 0; }
+html[data-hero="ready"]   #top { opacity: 1; transition: opacity .4s ease; }
+
+
+/* ---- 3. #top becomes a scroll stage --------------------------------------
+   The section is made taller than the viewport; the stage inside pins
+   (position:sticky) for the difference. That pinned window is the scroll
+   budget the reveal spends.                                                 */
+#top[data-hero="ready"] {
+  overflow: visible !important;   /* sticky cannot live inside a clip context */
+  height: auto !important;
+  min-height: 170svh !important;
+  /* The theme's legacy style.css carries a blanket
+     `section{padding:90px 40px;border-top:1px solid}` from the v1 static
+     site. It still applies to every <section>, including this one. Reset it
+     so the hero's own px-6/md:px-10 is the only inset. */
+  padding: 0 !important;
+  border-top: 0 !important;
+}
+
+[data-hero-stage] {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  [data-hero-stage] {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+}
+
+
+/* ---- 4. Inner column -----------------------------------------------------
+   Two slots: descriptor pinned top, the name group pinned bottom. This is
+   exactly what the reference does with justify-between.                     */
+[data-hero-inner] {
+  position: relative;
+  z-index: 10;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between !important;
+  gap: 0 !important;
+  padding-top: 96px !important;      /* clears the fixed HUD bar + nav (84px) */
+  padding-bottom: 32px !important;   /* the reference's pb-8 */
+}
+
+@media (max-width: 767px) {
+  [data-hero-inner] { padding-top: 68px !important; }
+}
+
+[data-hero-bottom] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+
+/* ---- 5. The name -------------------------------------------------------- */
+[data-hero-name] {
+  position: relative;
+  z-index: 10;
+}
+
+[data-hero-name] h1 {
+  margin: 0;
+  /* Neutralise the bundle's single-size clamp, leading and tracking. Each
+     line now carries its own. */
+  font-size: clamp(3.08rem, 0.669rem + 13.789vw, 13.789rem) !important;
+  line-height: 0.86 !important;
+  letter-spacing: normal !important;
+  font-weight: 400 !important;   /* the per-letter spans carry the real weight */
+}
+
+/* Each line must never wrap, and the inner span must be a measurable box —
+   an inline span reports a garbage width, which would break the fit. */
+[data-hero-name] [data-hero-line] {
+  display: block !important;
+  white-space: nowrap !important;
+}
+
+[data-hero-name] [data-hero-line-inner] {
+  display: inline-block !important;
+}
+
+/* Rubik Variable on both lines. !important is required: the bundle writes
+   font-family as an INLINE style on these spans, and inline beats a
+   stylesheet rule at equal specificity. */
+[data-hero-name] [data-hero-line-inner],
+[data-hero-name] [data-letter] {
+  font-family: 'Rubik Variable', system-ui, sans-serif !important;
+}
+
+/* Line 1 — ADITYA, thin. Reference: 153.8px, -0.01em, leading .86 */
+[data-hero-name] [data-hero-line="1"] { line-height: 0.86 !important; }
+[data-hero-name] [data-hero-line-inner="1"] {
+  font-size: clamp(3.08rem, 0.669rem + 13.789vw, 13.789rem) !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* Line 2 — PAUL, thick. Reference: 222.4px, -0.02em, leading .84 */
+[data-hero-name] [data-hero-line="2"] { line-height: 0.84 !important; }
+[data-hero-name] [data-hero-line-inner="2"] {
+  font-size: clamp(3.78rem, 0.821rem + 16.923vw, 16.923rem) !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* Letter boxes are locked by the JS so the weight morph cannot make the
+   line jitter as glyph widths change with wght. */
+[data-hero-name] [data-letter] {
+  text-align: center;
+}
+
+
+/* ---- 6. Role line -------------------------------------------------------
+   Reference treatment: weight 300, clamp(16px,4.6vw,24px), +0.06em.
+   Adopted at the reference's exact size. Kept in Inter (the site's body
+   face) rather than Rubik, and left on one wrapping row.                    */
+[data-hero-part="desc"] {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  gap: 0 0.6em !important;
+  margin-top: 0 !important;
+  font-family: inherit !important;   /* drop font-mono */
+  font-weight: 300 !important;
+  font-size: clamp(16px, 4.6vw, 24px) !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.4 !important;
+}
+
+
+/* ---- 7. Tags ------------------------------------------------------------
+   Reference treatment: flat text, no pill, no border, 10px, +0.18em, with a
+   6px accent square. Also fixes the WCAG failure — the old pill used
+   white/40, which computed to 3.76:1. #b8b5c6 measures 9.4:1 on #0e0e0e.   */
+[data-hero-part="tags"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px 24px !important;
+  margin-top: 26px !important;
+}
+
+[data-hero-tag] {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-size: 10px !important;
+  letter-spacing: 0.18em !important;
+  color: #b8b5c6 !important;
+}
+
+[data-hero-tag]::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: #FFD700;
+}
+
+
+/* ---- 8. Scroll cue ------------------------------------------------------
+   Reference has a blinking "SCROLL" marker bottom-right. Now that scrolling
+   is what reveals the rest of the hero, the affordance earns its place.     */
+[data-hero-scrollcue] {
+  position: absolute;
+  right: 24px;
+  bottom: 32px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #b8b5c6;
+}
+
+[data-hero-scrollcue]::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 6px solid #FFD700;
+  animation: hero-blink 1.4s steps(1, end) infinite;
+}
+
+@media (min-width: 768px) {
+  [data-hero-scrollcue] { right: 40px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hero-blink {
+    0%, 55%  { opacity: 1; }
+    56%, 100% { opacity: 0.15; }
+  }
+}
+
+
+/* ---- 9. Collapsible reveal blocks ---------------------------------------
+   The lede and the contacts sit INSIDE the bottom group, below the name.
+   At scroll progress 0 they are collapsed to zero height, so the group is
+   just name + tags and justify-between pins it to the bottom — the reference
+   composition. As they expand the group grows upward and the name rises.
+   No transform on the name is needed; the layout does the work.            */
+[data-hero-collapse] {
+  overflow: hidden;
+  will-change: height;
+}
+
+
+/* ---- 10. After-hero band -------------------------------------------------
+   Marquee + stats move out of #top into a sibling section so the hero
+   contains only: descriptor · name · lede · tags · contacts.               */
+[data-hero-after] {
+  position: relative;
+  z-index: 10;
+  display: block;
+  width: 100%;
+  max-width: none;
+  background: #0e0e0e;
+  /* Defeat the legacy `section{...}` rule if this is ever a <section>. */
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+
+[data-hero-marquee] { width: 100%; margin: 0 !important; }
+
+[data-hero-marquee] > div {
+  padding-top: 26px !important;
+  padding-bottom: 26px !important;
+}
+
+[data-hero-marquee] span {
+  font-size: 15px !important;
+  letter-spacing: .14em !important;
+}
+
+@media (max-width: 767px) {
+  [data-hero-marquee] > div {
+    padding-top: 18px !important;
+    padding-bottom: 18px !important;
+  }
+  [data-hero-marquee] span {
+    font-size: 13px !important;
+    letter-spacing: .12em !important;
+  }
+}
+
+[data-hero-stats] {
+  max-width: 1700px;
+  margin: 0 auto;
+  padding: 30px 24px 8px;
+}
+
+@media (min-width: 768px) {
+  [data-hero-stats] { padding: 36px 40px 12px; }
+}
+
+
+/* ---- 11. Motion preferences --------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  [data-hero-name],
+  [data-hero-part],
+  [data-hero-collapse] {
+    transform: none !important;
+    opacity: 1 !important;
+    height: auto !important;
+    transition: none !important;
+  }
+  [data-hero-scrollcue]::before { animation: none !important; }
+}
